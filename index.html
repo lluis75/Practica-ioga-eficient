@@ -1123,7 +1123,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "4.7";
+const APP_VERSION = "4.8";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2784,8 +2784,38 @@ function achProg(a){
   const f = v => a.u === "ms" ? dur(v) : v;
   return f(a.val) + " " + tx("de {n}", {n:f(a.t)});
 }
-const actSelect = (id, nw) => `<select id="${id}" class="sel">${ACT_KEYS().map(k => `<option value="${k}">${esc(actName(k))}</option>`).join("")}${nw ? `<option value="__new">+ ${tx("Nova postura…")}</option>` : ""}</select>`;
+const actSelect = id => `<select id="${id}" class="sel">${ACT_KEYS().map(k => `<option value="${k}">${esc(actName(k))}</option>`).join("")}</select>`;
 const famSelect = id => `<select id="${id}" class="sel">${FAMS.map(f => `<option value="${f}">${esc(famName(f))}</option>`).join("")}</select>`;
+/* tria en cascada: activitat → tipus de postura → postura concreta (o una de nova) */
+function cascadeHTML(q){
+  return `<div class="ed-form"><select id="${q}A" class="sel">${[["asana",NAMES.asana],["pranayama",NAMES.pranayama],["study",NAMES.study],["pr",tx("Tota la pràctica")]].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join("")}</select></div>
+    <div class="ed-form" id="${q}FW"><select id="${q}F" class="sel"><option value="">${tx("Tot")} · ${esc(NAMES.asana)}</option>${FAMS.map(f => `<option value="${f}">${esc(famName(f))}</option>`).join("")}</select></div>
+    <div class="ed-form" id="${q}SW" hidden><select id="${q}S" class="sel"></select></div>
+    <div class="ed-form" id="${q}NW" hidden><input type="text" class="inp" id="${q}N" maxlength="30" placeholder="${tx("Nom de la postura")}"></div>`;
+}
+function cascadeWire(q){
+  const A = $("#"+q+"A"), F = $("#"+q+"F"), S = $("#"+q+"S");
+  const subUp = () => { const f = A.value === "asana" ? F.value : "";
+    $("#"+q+"SW").hidden = !f;
+    if(f) S.innerHTML = `<option value="">${tx("Tot")} · ${esc(famName(f))}</option>` + subsOf(f).map(x => `<option value="${x}">${esc(famName(x))}</option>`).join("") + `<option value="__new">+ ${tx("Nova postura…")}</option>`;
+    $("#"+q+"NW").hidden = true; const ex = $("#"+q+"Name"); if(ex) ex.hidden = false; };
+  A.onchange = () => { $("#"+q+"FW").hidden = A.value !== "asana"; subUp(); };
+  F.onchange = subUp;
+  S.onchange = () => { const nw = S.value === "__new"; $("#"+q+"NW").hidden = !nw; const ex = $("#"+q+"Name"); if(ex) ex.hidden = nw; if(nw) $("#"+q+"N").focus(); };
+  subUp();
+}
+/* retorna la clau d'activitat triada, creant la postura si cal; "" si falta el nom */
+function cascadeVal(q){
+  const a = $("#"+q+"A").value; if(a !== "asana") return a;
+  const f = $("#"+q+"F").value; if(!f) return "asana";
+  const sv = $("#"+q+"S").value;
+  if(sv !== "__new") return sv || f;
+  const nm = ($("#"+q+"N").value || "").trim().slice(0, 30);
+  if(!nm){ toast(tx("Posa-li un nom a la postura.")); $("#"+q+"N").focus(); return ""; }
+  const id = f + ".u" + Date.now();
+  uSubs().push({id, top:f}); settings.famNames = settings.famNames || {}; settings.famNames[id] = nm;
+  return id;
+}
 const SEC_HELP = {
 
   time: "Hores acumulades des del primer dia, comptades per separat: el cercle de l'esquerra és asana i el de la dreta pranayama. N'hi ha prou amb una de les dues per encendre el membre. L'estudi, el temps perdut i les pauses no hi compten.",
@@ -2846,7 +2876,7 @@ function renderAch(){
       ${cfg.daily.map((d, di) => `<div class="ed-card" style="--mc:var(${actColor(d.act)})"><div class="ed-head"><b>${esc(dcName(d))}</b><button class="pdel" data-ddel="${di}" aria-label="${tx("Esborra")}">${ICON_TRASH}</button></div>
         ${d.lv.map((x, li) => `<div class="ed-row"><span>${starsHTML(li + 1, d.lv.length)} ${tx(LV_NAMES[d.lv.length][li])}</span><span class="stepper"><button data-dl="${di},${li},-5" aria-label="${tx("Menys")}">−</button><output>${fmtMin(x)}</output><button data-dl="${di},${li},5" aria-label="${tx("Més")}">+</button></span></div>`).join("")}
         <div class="ed-acts">${d.lv.length < 4 ? `<button class="linkish" data-dadd="${di}">+ ${tx("Afegeix un nivell")}</button>` : ""}${d.lv.length > 1 ? `<button class="linkish" data-drem="${di}">− ${tx("Treu un nivell")}</button>` : ""}</div></div>`).join("")}
-      <div class="ed-new"><span class="lbl">${tx("Nou repte del dia")}</span><div class="ed-form">${actSelect("ndAct", true)}<span class="small-muted" id="ndFamL" hidden style="align-self:center">${tx("Dins de")}</span><span id="ndFamW" hidden>${famSelect("ndFam")}</span></div>
+      <div class="ed-new"><span class="lbl">${tx("Nou repte del dia")}</span>${cascadeHTML("nd")}
         <div class="ed-form"><input type="text" class="inp" id="ndName" maxlength="30" placeholder="${tx("Nom (opcional)")}"><button class="btn" id="ndAdd">${tx("Afegeix")}</button></div></div>
     <p class="t-help" style="margin:0">${tx("Cada repte té quatre graus d'intensitat, com als Ioga-sutres: Mridu (suau), Madhya (mitjana), Adhimatra (forta) i Tivra (ardent). Arribar al grau mínim {d} dies seguits el converteix en hàbit, i cada estrella és un grau més d'hàbit. Si un dia hi falles, aquell grau torna a començar.", {d:HABIT_DAYS})}</p></section>
     ${ACH_GRP.map(([g, name, color]) => { const L = list.filter(a => a.g === g); return !L.length ? "" : `<section class="ach-sec"><h3>${tx(name)}</h3>
@@ -2854,38 +2884,21 @@ function renderAch(){
     <section class="ach-sec"><h3>${tx("Supera't")}</h3>
       <div class="ed-list">${recList(true).map(r => `<label class="ed-item"><span class="ach-t"><b>${tx(r.name)}</b><span>${tx("contra")} ${tx(r.pname).toLowerCase()}</span></span><span class="sw"><input type="checkbox" data-rtog="${r.id}" ${r.off ? "" : "checked"}><i></i></span></label>`).join("")}</div></section>
     <section class="ach-sec"><h3>${tx("Crea una fita")}</h3>
-      <div class="ed-new"><span class="small-muted">${tx("Tria una activitat o crea una postura nova dins d'un grup: et sortirà com un botó més mentre fas asana, i el temps comptarà alhora com a asana i com a aquella postura.")}</span>
-        <div class="ed-form">${actSelect("ncAct", true)}<select id="ncKind" class="sel"><option value="sum">${tx("Hores acumulades")}</option><option value="day">${tx("Cada dia")}</option></select></div>
-        <div class="ed-form" id="ncFamRow" hidden><span class="small-muted" style="align-self:center">${tx("Dins de")}</span>${famSelect("ncFam")}</div>
-        <div class="ed-form"><input type="number" class="inp" id="ncQ" min="1" max="2000" step="1" value="10" inputmode="numeric"><select id="ncU" class="sel"><option value="h">${tx("hores")}</option><option value="m">${tx("minuts")}</option></select></div>
+      <div class="ed-new"><span class="small-muted">${tx("Tria una activitat i les hores acumulades que vols assolir.")}</span>
+        <div class="ed-form">${actSelect("ncAct")}<select id="ncH" class="sel">${[1,2,5,10,20,25,50,100,250,500].map(h => `<option value="${h}" ${h === 10 ? "selected" : ""}>${h} h</option>`).join("")}</select></div>
         <div class="ed-form"><input type="text" class="inp" id="ncName" maxlength="40" placeholder="${tx("Nom (opcional)")}"><button class="btn" id="ncAdd">${tx("Afegeix")}</button></div></div></section>
     <div class="row-actions" style="justify-content:center"><button class="btn" id="achDone">${tx("Fet")}</button></div></div>`;
     const done = () => { achEdit = false; achCheck(true); renderAch(); $("#achv").scrollTop = 0; renderStats(); dailyKey = ""; renderDaily(); };
     $("#achDone").onclick = done;
     { const e = $("#starSnd"); if(e) e.onchange = ev => { settings.starSnd = ev.target.checked; cfgSave(); if(ev.target.checked) playCele("rise"); }; }
-    $("#ndAct").onchange = () => { const nw = $("#ndAct").value === "__new"; $("#ndFamL").hidden = !nw; $("#ndFamW").hidden = !nw;
-      $("#ndName").placeholder = nw ? tx("Nom de la postura") : tx("Nom (opcional)"); if(nw) $("#ndName").focus(); };
-    $("#ndAdd").onclick = () => { let act = $("#ndAct").value; const nm = ($("#ndName").value || "").trim().slice(0, 30);
-      if(act === "__new"){ if(!nm){ toast(tx("Posa-li un nom a la postura.")); $("#ndName").focus(); return; }
-        const top = $("#ndFam").value; act = top + ".u" + Date.now();
-        uSubs().push({id:act, top}); settings.famNames = settings.famNames || {}; settings.famNames[act] = nm; }
+    cascadeWire("nd");
+    $("#ndAdd").onclick = () => { const act = cascadeVal("nd"); if(!act) return; const nm = ($("#ndName").value || "").trim().slice(0, 30);
       if(cfg.daily.some(d => d.act === act && (d.name || "") === nm)){ toast(tx("Aquest repte ja existeix.")); return; }
       cfg.daily.push(nm ? {id:"d" + Date.now(), act, name:nm, lv:[20,30,45,60]} : {id:"d" + Date.now(), act, lv:[20,30,45,60]}); cfgSave(); dailyKey = ""; renderDaily(); renderFam(); renderAch(); };
-    $("#ncAct").onchange = () => { const nw = $("#ncAct").value === "__new"; $("#ncFamRow").hidden = !nw;
-      $("#ncName").placeholder = nw ? tx("Nom de la postura") : tx("Nom (opcional)"); if(nw) $("#ncName").focus(); };
-    $("#ncKind").onchange = () => { const d = $("#ncKind").value === "day"; $("#ncU").value = d ? "m" : "h"; $("#ncQ").value = d ? 30 : 10; };
-    $("#ncAdd").onclick = () => { let act = $("#ncAct").value; const nm = ($("#ncName").value || "").trim().slice(0, 40);
-      if(act === "__new"){ if(!nm){ toast(tx("Posa-li un nom a la postura.")); $("#ncName").focus(); return; }
-        const top = $("#ncFam").value; act = top + ".u" + Date.now();
-        uSubs().push({id:act, top}); settings.famNames = settings.famNames || {}; settings.famNames[act] = nm; }
-      const q = Math.max(1, Math.round(+$("#ncQ").value || 0)), mins = $("#ncU").value === "h" ? q*60 : q;
-      if($("#ncKind").value === "day"){
-        if(cfg.daily.some(d => d.act === act && (d.name || "") === nm)){ toast(tx("Aquest repte ja existeix.")); return; }
-        cfg.daily.push(nm ? {id:"d" + Date.now(), act, name:nm, lv:[mins]} : {id:"d" + Date.now(), act, lv:[mins]});
-        cfgSave(); dailyKey = ""; renderDaily(); renderFam(); renderAch(); toast(tx("Afegit als reptes del dia")); return; }
+    $("#ncAdd").onclick = () => { const act = $("#ncAct").value, mins = (+$("#ncH").value || 1)*60, nm = ($("#ncName").value || "").trim().slice(0, 40);
       if(cfg.custom.some(c => c.act === act && (c.min || c.h*60) === mins && (c.name || "") === nm)){ toast(tx("Aquesta fita ja existeix.")); return; }
       const it = {id:"u" + Date.now(), act, min:mins}; if(nm) it.name = nm;
-      cfg.custom.push(it); cfgSave(); achCheck(true); renderAch(); renderFam(); toast(tx("Fita creada. Ja la pots marcar mentre fas asana.")); };
+      cfg.custom.push(it); cfgSave(); achCheck(true); renderAch(); };
   }
   $("#achClose").onclick = closeAch;
   $("#achEd").onclick = () => { achEdit = !achEdit; if(!achEdit){ achCheck(true); renderStats(); dailyKey = ""; renderDaily(); } renderAch(); $("#achv").scrollTop = 0; };
