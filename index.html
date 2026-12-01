@@ -1142,7 +1142,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "5.2";
+const APP_VERSION = "5.3";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -1209,8 +1209,6 @@ function famChipsHTML(){
   let h = `<div class="chips fam">${FAMS.map(f => `<button type="button" data-fam="${f}" aria-pressed="${ct === f}"><span>${tx(FAM_CA[f])}</span><span class="fc" data-fc="${f}"></span></button>`).join("")}</div>`;
   if(ct) h += `<div class="fam-sub"><span class="lbl">${esc(famName(ct))}</span><div class="chips fam">${subsOf(ct).map(x => `<button type="button" data-fam="${x}" aria-pressed="${cur === x}"><span>${esc(famName(x))}</span><span class="fc" data-fc="${x}"></span>${x.includes(".u") ? `<b class="fx" data-famdel="${x}" role="button" aria-label="${tx("Esborra")}">×</b>` : ""}</button>`).join("")}<button type="button" class="fadd" data-famnew="${ct}">+ ${tx("Postura")}</button></div>
     <form class="ed-form fnew" id="famNew" hidden><input type="text" class="inp" id="famNewN" maxlength="30" placeholder="${tx("Nom de la postura")}"><button class="btn" type="submit">${tx("Afegeix")}</button></form></div>`;
-  const mine = uSubs().filter(u => u.top !== ct && FAMS.includes(u.top));
-  if(mine.length) h += `<div class="fam-sub"><span class="lbl">${tx("Les teves postures")}</span><div class="chips fam">${mine.map(u => `<button type="button" data-fam="${u.id}" aria-pressed="${cur === u.id}"><span>${esc(famName(u.id))}</span><span class="fc" data-fc="${u.id}"></span></button>`).join("")}</div></div>`;
   return h;
 }
 function renderFam(){
