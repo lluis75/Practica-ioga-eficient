@@ -236,7 +236,8 @@ button{cursor:pointer}
 .end-btn{display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:58px; border:0; border-radius:18px; background:var(--ink); color:var(--bg); font-size:1.08rem; font-weight:600; letter-spacing:.02em; box-shadow:0 12px 26px -16px var(--ink)}
 .end-btn svg{width:20px; height:20px}
 .end-btn.confirm{background:var(--dist); color:var(--on-color); box-shadow:0 12px 26px -14px var(--dist)}
-.adv{border:1px solid var(--asana); background:var(--asana-soft); border-radius:18px; padding:0 14px}
+.adv{border:1px solid var(--ac, var(--asana)); background:color-mix(in srgb, var(--ac, var(--asana)) 13%, var(--surface)); border-radius:18px; padding:0 14px}
+.pads > .adv{grid-column:1 / -1; margin:0}
 .adv summary{list-style:none; cursor:pointer; display:flex; flex-direction:column; gap:2px; padding:12px 0}
 .adv summary::-webkit-details-marker{display:none}
 .adv summary .lbl{color:var(--asana)}
@@ -1142,7 +1143,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "5.3";
+const APP_VERSION = "5.4";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -1219,6 +1220,9 @@ function renderFam(){
     box.open = !!settings.advOpen;
     const t = totals(liveSegs()), ft = famTotals([{segs:liveSegs()}]);
     const isA = S.cur.kind === "asana";
+    box.style.setProperty("--ac", "var(" + actColor(S.cur.kind) + ")");
+    const pads = $(".pads"), pad = PAD_OF[S.cur.kind] && $(PAD_OF[S.cur.kind]);
+    if(pads && pad && box.nextElementSibling !== pad.nextElementSibling) pads.insertBefore(box, pad.nextSibling);
     box.querySelector(".adv-cur").textContent = !isA ? (S.cur.fam ? famName(S.cur.fam) : tx("Sense especificar"))
       : (S.cur.fam || "").includes(".") ? famName(famTop(S.cur.fam)) + " · " + famName(S.cur.fam) : famName(S.cur.fam || "");
     const ttl = box.querySelector(".adv-t > span"); if(ttl){ ttl.textContent = isA ? tx("Tipus de postures") : tx("Tipus") + " · " + NAMES[S.cur.kind]; ttl.removeAttribute("data-t"); }
