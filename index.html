@@ -222,6 +222,15 @@ button{cursor:pointer}
   background:color-mix(in srgb, var(--c) 15%, var(--surface)); border:2px solid color-mix(in srgb, var(--c) 48%, transparent)}
 .pads.st-ring .pad .pt small{display:none}
 .pads.st-ring .pad[aria-pressed="true"] .pt{background:var(--surface); border-color:var(--surface); color:var(--c)}
+/* amb «Altres» són cinc botons: el temps perdut passa al mig i ocupa tota l'amplada */
+.pads.has-alt{grid-auto-flow:row dense}
+.pads.has-alt #padD{grid-column:1 / -1}
+.pads.has-alt.st-cards #padD, .pads.has-alt.st-mini #padD, .pads.has-alt.st-glass #padD,
+.pads.has-alt.st-solid #padD, .pads.has-alt.st-frame #padD, .pads.has-alt.st-shadow #padD{
+  flex-direction:row; align-items:center; justify-content:space-between; gap:14px; min-height:0; padding-top:15px; padding-bottom:15px}
+.pads.has-alt.st-tile #padD{aspect-ratio:auto; min-height:104px; flex-direction:row; align-items:center; justify-content:space-between; text-align:left; padding:14px 18px}
+.pads.has-alt.st-tile #padD .left, .pads.has-alt.st-soft #padD > .left{align-items:flex-start; text-align:left}
+.pads.has-alt.st-soft #padD{flex-direction:row; align-items:center; justify-content:space-between; min-height:0; padding:16px 20px}
 .hint{margin:0; font-family:var(--display); font-style:italic; font-size:1.15rem; color:var(--muted)}
 .chips{display:flex; flex-wrap:wrap; gap:8px}
 .chips button{background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:.9rem}
@@ -1188,7 +1197,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "5.9";
+const APP_VERSION = "6.0";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -1474,6 +1483,14 @@ function splitHTML(t, live){
   if(sty === "line") return items.map(([c, v, nm]) => `<span class="sp-l" style="--c:var(${c})"><b>${f(v)}</b> ${esc(low(nm))}</span>`).join("");
   return `<div class="sp-cols">${items.map(([c, v, nm]) => `<span class="sp-col" style="--c:var(${c})" title="${esc(nm.split(" · ")[0])}"><b>${f(v)}</b><small>${esc(nm.split(" · ")[0])}</small></span>`).join("")}</div>`;
 }
+/* amb «Altres» hi ha cinc botons: el temps perdut es posa entre els dos de dalt i els dos de baix */
+function showAlt(){
+  const on = altOn(), pads = $(".pads"), d = $("#padD"), e = $("#padE");
+  $("#padO").hidden = !on;
+  pads.classList.toggle("has-alt", on);
+  const ok = on ? d.nextElementSibling === e : d === pads.lastElementChild;
+  if(!ok){ pads.insertBefore(d, on ? e : null); if(S) renderFam(); }
+}
 function renderLive(full){
   renderDaily(); renderSums();
   const now = Date.now(), today = dkey(new Date());
@@ -1487,7 +1504,7 @@ function renderLive(full){
     $("#unit").textContent = tx("en total en aquesta sessió");
     $("#split").hidden = settings.showSplit === false; $("#split").innerHTML = splitHTML(t, true);
     $("#tA").textContent = clock(t.asana); $("#tP").textContent = clock(t.pranayama);
-    $("#tD").textContent = clock(t.distracted); $("#tE").textContent = clock(t.study); $("#tO").textContent = clock(t.alt || 0); $("#padO").hidden = !altOn(); updateFamCounters();
+    $("#tD").textContent = clock(t.distracted); $("#tE").textContent = clock(t.study); $("#tO").textContent = clock(t.alt || 0); showAlt(); updateFamCounters();
     if(settings.interval && PRACT(k)){ const n = Math.floor(t.practice/(settings.interval*60000)); if(n > (S.lastBell||0)){ S.lastBell = n; bell(.45); } }
     if(full){
       $("#padA").setAttribute("aria-pressed", k === "asana"); $("#padP").setAttribute("aria-pressed", k === "pranayama"); $("#padD").setAttribute("aria-pressed", k === "distracted"); $("#padO").setAttribute("aria-pressed", k === "alt"); $("#padE").setAttribute("aria-pressed", k === "study");
@@ -1510,7 +1527,7 @@ function renderLive(full){
     const st = streaks(sessions);
     const av = tx("avui"); $("#tA").innerHTML = `<small>${av}</small>${dur(td.asana)}`; $("#tP").innerHTML = `<small>${av}</small>${dur(td.pranayama)}`; $("#tD").innerHTML = `<small>${av}</small>${dur(td.distracted)}`; $("#tE").innerHTML = `<small>${av}</small>${dur(td.study)}`;
     ["#padA","#padP","#padD","#padE","#padO"].forEach(id => { $(id).setAttribute("aria-pressed", false); $(id).classList.remove("held"); });
-    $("#tO").innerHTML = `<small>${tx("avui")}</small>${dur(td.alt || 0)}`; $("#padO").hidden = !altOn();
+    $("#tO").innerHTML = `<small>${tx("avui")}</small>${dur(td.alt || 0)}`; showAlt();
     $("#padD").disabled = false; renderFam();
     $("#endBtn").hidden = true; resetEnd();
     $("#hint").hidden = true;
