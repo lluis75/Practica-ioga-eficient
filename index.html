@@ -1147,9 +1147,22 @@ const uSubs = () => settings.subs || (settings.subs = []);
 /* quines activitats admeten subtipus propis */
 const FAMK = k => k === "asana" || k === "pranayama" || k === "study" || k === "alt";
 /* «Altres»: hàbits que no són ioga (esport, alimentació…). el botó només surt si se n'ha creat algun */
-const altOn = () => !!settings.altOn;
-function altCheck(){ const on = (settings.subs || []).some(u => u.top === "alt") || ((settings.ach && settings.ach.daily) || []).some(d => famTop(d.act) === "alt") || ((settings.ach && settings.ach.custom) || []).some(c => famTop(c.act) === "alt");
-  if(on && !settings.altOn){ settings.altOn = true; cfgSave(); } }
+/* el botó d'«Altres» surt mentre hi hagi algun tipus, repte o fita d'«Altres», i desapareix si els treus */
+function altOn(){
+  if(S && S.cur.kind === "alt") return true;
+  const c = (settings.ach || {});
+  return (settings.subs || []).some(u => u.top === "alt")
+    || (c.daily || []).some(d => famTop(d.act) === "alt")
+    || (c.custom || []).some(x => famTop(x.act) === "alt");
+}
+/* en esborrar l'últim repte o fita d'un tipus d'«Altres», el tipus també marxa i el botó desapareix.
+   el nom es guarda a part, així que l'historial no perd l'etiqueta */
+function pruneAlt(act, cfg){
+  if(!act || famTop(act) !== "alt" || act.indexOf(".u") < 0) return;
+  if((cfg.daily || []).some(d => d.act === act) || (cfg.custom || []).some(c => c.act === act)) return;
+  settings.subs = (settings.subs || []).filter(u => u.id !== act);
+}
+function altCheck(){ if(settings.altOn !== undefined){ delete settings.altOn; cfgSave(); } }
 const subsOf = t => (SUBS[t] || []).concat(uSubs().filter(u => u.top === t).map(u => u.id));
 const famName = f => { if(!f) return tx("Sense especificar"); const c = settings.famNames && settings.famNames[f]; return c || tx(FAM_CA[f] || f); };
 const famTop = f => (f || "").split(".")[0];
@@ -1175,7 +1188,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "5.7";
+const APP_VERSION = "5.8";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -3048,10 +3061,10 @@ $("#achv").addEventListener("click", ev => {
   if(b.dataset.dl){ const [di, li, st] = b.dataset.dl.split(",").map(Number), lv = cfg.daily[di].lv; lv[li] = Math.max((lv[li-1] || 0) + 5, Math.min((lv[li+1] || 305) - 5, lv[li] + st)); }
   else if(b.dataset.dadd){ const lv = cfg.daily[+b.dataset.dadd].lv; lv.push(Math.min(300, lv[lv.length-1] + 15)); }
   else if(b.dataset.drem){ cfg.daily[+b.dataset.drem].lv.pop(); }
-  else if(b.dataset.ddel){ ev.preventDefault(); cfg.daily.splice(+b.dataset.ddel, 1); }
-  else if(b.dataset.cdel){ ev.preventDefault(); cfg.custom = cfg.custom.filter(c => c.id !== b.dataset.cdel); }
+  else if(b.dataset.ddel){ ev.preventDefault(); const d0 = cfg.daily.splice(+b.dataset.ddel, 1)[0]; pruneAlt(d0 && d0.act, cfg); }
+  else if(b.dataset.cdel){ ev.preventDefault(); const c0 = cfg.custom.find(x => x.id === b.dataset.cdel); cfg.custom = cfg.custom.filter(x => x.id !== b.dataset.cdel); pruneAlt(c0 && c0.act, cfg); }
   else return;
-  cfgSave(); renderAch();
+  cfgSave(); renderAch(); dailyKey = ""; renderLive(true);
 });
 $("#achv").addEventListener("change", ev => { const t = ev.target; if(t.dataset && t.dataset.rtog){ const cfg = achCfg(); cfg.recOff = cfg.recOff || {}; if(t.checked) delete cfg.recOff[t.dataset.rtog]; else cfg.recOff[t.dataset.rtog] = 1; cfgSave(); }
   else if(t.dataset && t.dataset.tog){ const cfg = achCfg(); if(t.checked) delete cfg.off[t.dataset.tog]; else cfg.off[t.dataset.tog] = 1; cfgSave(); } });
