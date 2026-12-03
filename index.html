@@ -853,6 +853,9 @@ button{cursor:pointer}
 .stars{color:var(--gold); letter-spacing:.06em; white-space:nowrap} .stars i{font-style:normal; opacity:.25}
 .dchips{display:grid; grid-template-columns:repeat(auto-fit, minmax(158px, 1fr)); gap:9px}
 .dchips[hidden]{display:none}
+/* amb un nombre senar de reptes, l'últim ocupa tota l'amplada i la graella no queda coixa */
+@media (max-width:560px){ .dchips > *:last-child:nth-child(odd){grid-column:1 / -1} }
+.dtiles > *:last-child:nth-child(odd){grid-column:1 / -1}
 .dcard{display:flex; flex-direction:column; align-items:stretch; gap:5px; min-width:0; text-align:left; padding:11px 11px 10px; border-radius:18px; border:1px solid var(--line); background:var(--surface); transition:transform .12s ease, border-color .12s ease}
 .dcard.on{border-color:color-mix(in srgb, var(--mc) 45%, var(--line)); background:linear-gradient(168deg, color-mix(in srgb, var(--mc) 8%, var(--surface)), var(--surface) 70%)}
 .dcard:active{transform:scale(.985)}
@@ -885,7 +888,7 @@ button{cursor:pointer}
 .drow.m-bronze::before, .drow.m-silver::before, .drow.m-gold::before{content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:linear-gradient(180deg, var(--m1), var(--m2))}
 .drow.m-bronze, .drow.m-silver, .drow.m-gold{background:linear-gradient(90deg, color-mix(in srgb, var(--m1) var(--mt), transparent), transparent 55%)}
 /* C · anells */
-.dgrid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px}
+.dgrid{display:grid; grid-template-columns:repeat(var(--dn,4), minmax(0,1fr)); gap:6px}
 .dring{display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 2px 9px; background:var(--surface); border:1px solid var(--line); border-radius:18px; min-width:0}
 .dring svg{width:100%; max-width:62px; height:auto}
 .rg-t{fill:none; stroke:var(--surface-2); stroke-width:6}
@@ -1236,7 +1239,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "6.5";
+const APP_VERSION = "6.6";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2993,6 +2996,7 @@ function renderDaily(){
   const h = sty + "|" + L.map(dcardHTML).join("") + "|" + risk + "|" + seals;
   if(h === dailyKey) return; dailyKey = h;
   box.className = sty === "list" ? "dlist" : sty === "mini" ? "dmini" : sty === "ring" ? "dgrid" : sty === "donut" ? "ddonut" : sty === "bars" ? "dbars" : sty === "line" ? "dlines" : sty === "tiles" ? "dtiles" : "dchips";
+  box.style.setProperty("--dn", L.length && L.length <= 5 ? L.length : L.length % 3 === 0 ? 3 : 4);
   box.innerHTML = L.map(dcardHTML).join(""); box.hidden = !L.length;
   const rb = $("#hRisk"); if(rb){ rb.className = "hrisk " + (rk.length ? "warn" : "ok"); rb.innerHTML = risk; rb.hidden = !risk; }
   const sp = $("#sepH"); if(sp) sp.hidden = !L.length;
