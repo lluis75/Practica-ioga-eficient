@@ -1239,7 +1239,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "6.6";
+const APP_VERSION = "6.7";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2692,11 +2692,17 @@ function actDays(act, live){
 /* el que cadascú ha triat: fites amagades, fites pròpies i reptes del dia */
 function achCfg(){
   const c = settings.ach || (settings.ach = {}); c.off = c.off || {}; c.custom = c.custom || [];
-  if(!Array.isArray(c.daily)) c.daily = [{id:"d-asa", act:"asana", lv:[45,90,120,180]}, {id:"d-inv", act:"inv", lv:[20,30,45,60]}, {id:"d-pra", act:"pranayama", lv:[20,30,45,60]}, {id:"d-stu", act:"study", lv:[45,90,120,180]}];
+  if(!Array.isArray(c.daily)) c.daily = [{id:"d-asa", act:"asana", lv:[45,90,120,180]}, {id:"d-inv", act:"inv", lv:[20,30,45,60]}, {id:"d-pra", act:"pranayama", lv:[30,45,60,90]}, {id:"d-stu", act:"study", lv:[45,90,120,180]}];
   if(!c.v){ c.v = 2; if(!c.daily.some(d => d.act === "asana")) c.daily.unshift({id:"d-asa", act:"asana", lv:[45,90,120]}); }
   if(c.v < 3){ c.v = 3; if(!c.daily.some(d => d.act === "study")) c.daily.push({id:"d-stu", act:"study", lv:[45,90,120]}); }
   if(c.v < 4){ c.v = 4; const L4 = {asana:[45,90,120,180], inv:[20,30,45,60], pranayama:[20,30,45,60], study:[45,90,120,180]};
     c.daily.forEach(d => { if(L4[d.act]) d.lv = L4[d.act].slice(); }); delete c.goalOff; }
+  /* temps demanats pel Lluís: asana Mridu a 45, pranayama 30/45/1h/1h30, estudi com asana. Invertides no es toca */
+  if(c.v < 5){ c.v = 5;
+    const a = c.daily.find(d => d.act === "asana"); if(a && a.lv && a.lv.length) a.lv[0] = 45;
+    const pr = c.daily.find(d => d.act === "pranayama"); if(pr) pr.lv = [30, 45, 60, 90];
+    const su = c.daily.find(d => d.act === "study"); if(su) su.lv = a && a.lv && a.lv.length ? a.lv.slice() : [45, 90, 120, 180];
+    store.set("settings", settings); }
   return c;
 }
 const cfgSave = () => store.set("settings", settings);
