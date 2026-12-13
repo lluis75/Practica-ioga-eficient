@@ -1076,14 +1076,14 @@ body.m-nofill .seal{background:none !important}
 .seal:active{transform:scale(.94)}
 /* marc metàl·lic als botons principals */
 .pad.m-bronze{--m1:var(--b1); --m2:var(--b2)} .pad.m-silver{--m1:var(--s1); --m2:var(--s2)} .pad.m-gold{--m1:var(--g1); --m2:var(--g2)}
-.pad.m-bronze, .pad.m-silver, .pad.m-gold{border:2px solid transparent}
+.pads .pad.m-bronze, .pads .pad.m-silver, .pads .pad.m-gold{border:2px solid transparent}
 .pad.m-bronze:not([aria-pressed="true"]), .pad.m-silver:not([aria-pressed="true"]), .pad.m-gold:not([aria-pressed="true"]){
   background:linear-gradient(166deg, color-mix(in srgb, var(--m1) var(--mt), var(--surface)), var(--surface) 70%) padding-box, linear-gradient(140deg, var(--m1), var(--m2) 52%, var(--m1)) border-box}
 /* amb el botó actiu es manté el color de l'activitat i el marc passa a ser una vora massissa */
-.pad.m-bronze[aria-pressed="true"], .pad.m-silver[aria-pressed="true"], .pad.m-gold[aria-pressed="true"]{border-color:var(--m1)}
+.pads .pad.m-bronze[aria-pressed="true"], .pads .pad.m-silver[aria-pressed="true"], .pads .pad.m-gold[aria-pressed="true"]{border-color:var(--m1)}
 /* com més llarg és l'hàbit, més gruixut el marc: 21, 42 i 63 dies */
-.pad.hb2{border-width:3px}
-.pad.hb3{border-width:3px; box-shadow:inset 0 0 0 1.5px var(--surface), inset 0 0 0 3.5px color-mix(in srgb, var(--m1) 62%, transparent)}
+.pads .pad.hb2{border-width:3px}
+.pads .pad.hb3{border-width:3px; box-shadow:inset 0 0 0 1.5px var(--surface), inset 0 0 0 3.5px color-mix(in srgb, var(--m1) 62%, transparent)}
 .pads.st-soft .pad.m-bronze, .pads.st-soft .pad.m-silver, .pads.st-soft .pad.m-gold{border:2px solid transparent}
 /* avís de protecció de la ratxa */
 .hrisk{margin:10px 0 0; border-radius:14px; padding:9px 13px; font-size:.84rem; line-height:1.45; display:flex; flex-direction:column; gap:2px}
@@ -1311,7 +1311,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "7.6";
+const APP_VERSION = "7.7";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -3130,7 +3130,7 @@ function renderDaily(){
   lvlSeen = {}; L.forEach(d => lvlSeen[d.id] = d.lvl);
   const sb = $("#seals"); if(sb){ sb.innerHTML = seals; sb.hidden = !seals; sb.querySelectorAll("button").forEach(b => b.onclick = openAch); }
   Object.values(PAD_OF).forEach(id => { const e = $(id); if(e) e.classList.remove("m-gold", "m-silver", "m-bronze", "hb1", "hb2", "hb3"); });
-  if(hOn("pad")) H.forEach(d => { const e = PAD_OF[d.act] && $(PAD_OF[d.act]); if(e) e.classList.add(metalOf(d.hab), "hb" + Math.max(1, habStage(d.hstr))); });
+  if(hOn("pad")) H.forEach(d => { const k = PAD_OF[d.act] || PAD_OF[famTop(d.act)], e = k && $(k); if(e) e.classList.add(metalOf(d.hab), "hb" + Math.max(1, habStage(d.hstr))); });
 }
 /* ---- la pantalla de fites ---- */
 let achEdit = false;
