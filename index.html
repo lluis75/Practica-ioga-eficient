@@ -1309,7 +1309,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "8.2";
+const APP_VERSION = "8.3";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -1619,15 +1619,16 @@ const PAD2COL = ["cards", "soft"];
 const PAD_GONE = ["mini", "glass", "solid", "tile", "frame", "shadow"];
 /* estils d'hàbit retirats: qui en tingués un passa a Targetes */
 const DC_GONE = ["tiles", "donut", "line"];
+/* estils de resum retirats */
+const SUM_GONE = ["tiles", "plain"];
 function showAlt(){
   const on = altOn(), pads = $(".pads"), d = $("#padD"), e = $("#padE");
   $("#padO").hidden = !on;
   pads.classList.toggle("has-alt", on);
   altSync();
-  const dp = settings.distPos || "row", two = PAD2COL.indexOf(settings.padStyle || "cards") >= 0;
-  const over = on && (dp === "over" || dp === "sq") && two;
+  /* el temps perdut va sempre damunt del creuament, quan hi caben els quatre botons */
+  const two = PAD2COL.indexOf(settings.padStyle || "cards") >= 0, over = on && two;
   pads.classList.toggle("dp-over", over);
-  pads.classList.toggle("dp-sq", over && dp === "sq");
   /* amb «Altres», el temps perdut va al mig; sense, a baix de tot i ample com l'estudi */
   d.classList.toggle("wd", two && !over);
   e.classList.toggle("wd", two && !on);
@@ -2256,8 +2257,7 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       <button type="button" class="ctb off" id="ctOff"${demoHab ? "" : " hidden"}><b>${tx("Treu la prova")}</b></button></div>
     ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
     ${segRow("altm",tx("El botó d'«Altres»"),tx("Si el tipus que crees porta repte del dia, o si sense repte el botó no surt"),[["rep",tx("Amb repte")],["hide",tx("Només amb repte")]], altMode())}
-    ${segRow("dpos",tx("El temps perdut"),tx("On va el botó quan també hi ha «Altres»"),[["row",tx("Al mig, ample")],["over",tx("Damunt, al centre")]], settings.distPos || "row")}
-    ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["tiles",tx("Quadrats")],["plain",tx("Mínim")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
+    ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
     ${segRow("interval",tx("Campana de presència"),tx("Sona cada tants minuts de pràctica"),[[0,tx("No")],[5,"5"],[10,"10"],[15,"15"]], settings.interval)}
     ${optRows("awm",tx("Quan marxes del mòbil"),tx("En asana i pranayama, a partir d'un minut fora. Mai no compta si el temporitzador corre, i en tornar sempre pots desfer-ho."),
       [["never",tx("Segueix comptant sempre"),tx("Pots bloquejar el telèfon i sortir de l'app: tot segueix comptant com a pràctica.")],
@@ -2290,7 +2290,6 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
     $("#gVal").onchange = e => setGoal(e.target.value);
     document.querySelectorAll(".gqb").forEach(b => b.onclick = () => setGoal(b.dataset.g));
     document.querySelectorAll('input[name="padst"]').forEach(x => x.onchange = () => { settings.padStyle = x.value; save(); applyPadStyle(); });
-    document.querySelectorAll('input[name="dpos"]').forEach(x => x.onchange = () => { settings.distPos = x.value; save(); });
     document.querySelectorAll('input[name="altm"]').forEach(x => x.onchange = () => { settings.altMode = x.value; altSync(); dailyKey = ""; save(); if(!$("#achv").hidden) renderAch(); });
         const demoDraw = () => { dailyKey = ""; renderLive(true); renderCal(); renderStats(); if(!$("#achv").hidden) renderAch(); };
     document.querySelectorAll(".ctb[data-cl]").forEach(b => b.onclick = () => { const sel = document.querySelector('input[name="ctd"]:checked');
@@ -3295,8 +3294,9 @@ function applyMetalFill(){ document.body.classList.remove("m-nofill"); if(settin
 function applyPadStyle(){
   if(PAD_GONE.indexOf(settings.padStyle) >= 0){ settings.padStyle = "cards"; cfgSave(); }
   if(DC_GONE.indexOf(settings.dcStyle) >= 0){ settings.dcStyle = "cards"; dailyKey = ""; cfgSave(); }
+  if(SUM_GONE.indexOf(settings.sumStyle) >= 0){ settings.sumStyle = "strip"; cfgSave(); }
   /* el temps perdut quadrat del mig passa a la càpsula, més allargada i prima */
-  if(settings.distPos === "sq"){ settings.distPos = "over"; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
+  if(settings.distPos){ delete settings.distPos; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
 applyPadStyle(); applyMetalFill(); altCheck(); applyNames(); if(awayMode() === "app") initIdle(false);
 function applyRewards(){ $("#openAch").hidden = settings.rewards === false; dailyKey = "?"; renderDaily(); }
 $("#openAch").onclick = openAch;
