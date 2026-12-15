@@ -738,6 +738,8 @@ details.sdet[open] .sdet-x{transform:rotate(180deg)}
 .fam button .fx:active{opacity:1}
 .fnew{margin-top:8px}
 .srow.opt{padding-left:16px; flex-wrap:nowrap}
+.srow.sw-row{flex-wrap:nowrap}
+.srow.sw-row > span:first-child{flex:1; min-width:0}
 .srow.opt > span:first-child{flex:1; min-width:0}
 .rd{position:relative; width:22px; height:22px; flex:none; align-self:center}
 .rd input{position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0}
@@ -1317,7 +1319,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "8.8";
+const APP_VERSION = "8.9";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2242,7 +2244,7 @@ function sheet(html, bind){
   $("#scrim").onclick = e => { if(e.target.id === "scrim") ovDrop(hide); };
   bind(() => ovDrop(hide));
 }
-const swRow = (id, label, sub, on) => `<label class="srow" for="${id}"><span>${label}<small>${sub}</small></span><span class="sw"><input type="checkbox" id="${id}" ${on?"checked":""}><i></i></span></label>`;
+const swRow = (id, label, sub, on) => `<label class="srow sw-row" for="${id}"><span>${label}<small>${sub}</small></span><span class="sw"><input type="checkbox" id="${id}" ${on?"checked":""}><i></i></span></label>`;
 const optRows = (name, label, sub, opts, cur) => `<div class="srow"><span>${label}<small>${sub}</small></span></div>` +
   opts.map(([v, l, d]) => `<label class="srow opt" for="${name}-${v}"><span>${l}<small>${d}</small></span><span class="rd"><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${cur === v ? "checked" : ""}><i></i></span></label>`).join("");
 const segRow = (name, label, sub, opts, cur) => `<div class="srow"><span>${label}<small>${sub}</small></span><span class="seg">${opts.map(([v,l]) => `<input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${cur == v ? "checked" : ""}><label for="${name}-${v}">${l}</label>`).join("")}</span></div>`;
@@ -2254,11 +2256,6 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       <span class="goal-ed"><span class="stepper"><button type="button" id="gMinus" aria-label="${tx("Menys")}">−</button><input id="gVal" type="number" inputmode="numeric" min="5" max="300" step="5" value="${settings.goal}" aria-label="${tx("Objectiu diari")}"><button type="button" id="gPlus" aria-label="${tx("Més")}">+</button></span><span class="small-muted">min</span></span>
       <span class="gq">${[10,20,30,45,60,90].map(v => `<button type="button" class="gqb" data-g="${v}" aria-pressed="${settings.goal === v}">${v}</button>`).join("")}</span></div>
     <button class="srow as-row" id="openNames"><span><span data-t>Els teus noms</span><small data-t>Canvia com es diuen les activitats i les postures</small></span><span aria-hidden="true">›</span></button>
-    <details class="sdet"><summary class="srow"><span>${tx("Personalitza")}<small>${tx("Com es veuen els botons, els hàbits i els resums")}</small></span><span class="sdet-x" aria-hidden="true">▾</span></summary>
-    ${segRow("padst",tx("Estil dels botons"),tx("Asana, Pranayama, Estudi i Temps perdut"),[["cards",tx("Targetes")],["rows",tx("Files")],["soft",tx("Suau")],["line",tx("Línia")],["ring",tx("Anell")],["split",tx("Partit")]], settings.padStyle || "cards")}
-    ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
-    ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
-    </details>
     ${segRow("ctd",tx("Prova els premis"),tx("Tria els dies i el nivell: ho veuràs tot alhora, celebració, marcs i llorers. No es guarda res"),[["1","21"],["2","42"],["3","63"]], String((demoHab && demoHab.stg) || 1))}
     ${(() => { const L = dailyList(false); return `<div class="srow sub"><span>${tx("A quina pràctica")}</span></div>
       <div class="chips dmact">${[["", tx("Totes")]].concat(L.map(d => [d.id, dcName(d)])).map(([v, n]) => `<button type="button" data-da="${v}" aria-pressed="${demoAct === v}">${esc(n)}</button>`).join("")}</div>`; })()}
@@ -2268,6 +2265,11 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       [["all",tx("Ni bloquejar ni sortir de l'app"),tx("Bloquejar la pantalla o sortir de l'app passa a temps perdut, a partir d'un minut fora.")],
        ["app",tx("Pots bloquejar, però no sortir de l'app"),tx("Bloquejar la pantalla segueix comptant; anar a una altra app passa a temps perdut, a partir d'un minut fora. Si el mòbil no ho sap distingir, el bloqueig també hi passa.")],
        ["never",tx("Segueix comptant sempre"),tx("Pots bloquejar el telèfon i sortir de l'app: tot segueix comptant com a pràctica.")]], awayMode())}
+    <details class="sdet"><summary class="srow"><span>${tx("Personalitza")}<small>${tx("Com es veuen els botons, els hàbits i els resums")}</small></span><span class="sdet-x" aria-hidden="true">▾</span></summary>
+    ${segRow("padst",tx("Estil dels botons"),tx("Asana, Pranayama, Estudi i Temps perdut"),[["cards",tx("Targetes")],["rows",tx("Files")],["soft",tx("Suau")],["line",tx("Línia")],["ring",tx("Anell")],["split",tx("Partit")]], settings.padStyle || "cards")}
+    ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
+    ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
+    </details>
     ${swRow("s-cause",tx("Preguntar què t'ha distret"),tx("Mostra els motius mentre estàs distret"), settings.askCause)}
   </div>
   <div class="block" style="gap:10px; margin-top:8px"><span class="lbl">${tx("Còpia de seguretat")}</span>
