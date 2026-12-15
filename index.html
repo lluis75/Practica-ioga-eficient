@@ -1319,7 +1319,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "8.9";
+const APP_VERSION = "9.0";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2265,12 +2265,12 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       [["all",tx("Ni bloquejar ni sortir de l'app"),tx("Bloquejar la pantalla o sortir de l'app passa a temps perdut, a partir d'un minut fora.")],
        ["app",tx("Pots bloquejar, però no sortir de l'app"),tx("Bloquejar la pantalla segueix comptant; anar a una altra app passa a temps perdut, a partir d'un minut fora. Si el mòbil no ho sap distingir, el bloqueig també hi passa.")],
        ["never",tx("Segueix comptant sempre"),tx("Pots bloquejar el telèfon i sortir de l'app: tot segueix comptant com a pràctica.")]], awayMode())}
+    ${swRow("s-cause",tx("Preguntar què t'ha distret"),tx("Mostra els motius mentre estàs distret"), settings.askCause)}
     <details class="sdet"><summary class="srow"><span>${tx("Personalitza")}<small>${tx("Com es veuen els botons, els hàbits i els resums")}</small></span><span class="sdet-x" aria-hidden="true">▾</span></summary>
     ${segRow("padst",tx("Estil dels botons"),tx("Asana, Pranayama, Estudi i Temps perdut"),[["cards",tx("Targetes")],["rows",tx("Files")],["soft",tx("Suau")],["line",tx("Línia")],["ring",tx("Anell")],["split",tx("Partit")]], settings.padStyle || "cards")}
     ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
     ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
     </details>
-    ${swRow("s-cause",tx("Preguntar què t'ha distret"),tx("Mostra els motius mentre estàs distret"), settings.askCause)}
   </div>
   <div class="block" style="gap:10px; margin-top:8px"><span class="lbl">${tx("Còpia de seguretat")}</span>
     <p class="small-muted" style="margin:0">${tx("Les dades només es guarden en aquest mòbil. Desa'n una còpia a Google Drive, al correu o on vulguis, i restaura-la si canvies de mòbil o reinstal·les l'app.")} <b id="bkWhen">${lastBackupText()}</b></p>
