@@ -1078,8 +1078,9 @@ body.m-nofill .seal{background:none !important}
 /* marc metàl·lic als botons principals */
 .pad.m-bronze{--m1:var(--b1); --m2:var(--b2)} .pad.m-silver{--m1:var(--s1); --m2:var(--s2)} .pad.m-gold{--m1:var(--g1); --m2:var(--g2)}
 .pads .pad.m-bronze, .pads .pad.m-silver, .pads .pad.m-gold{border:2px solid transparent}
+/* els botons es queden plans: el metall només al marc */
 .pad.m-bronze:not([aria-pressed="true"]), .pad.m-silver:not([aria-pressed="true"]), .pad.m-gold:not([aria-pressed="true"]){
-  background:linear-gradient(166deg, color-mix(in srgb, var(--m1) var(--mt), var(--surface)), var(--surface) 70%) padding-box, linear-gradient(140deg, var(--m1), var(--m2) 52%, var(--m1)) border-box}
+  background:linear-gradient(0deg, var(--surface), var(--surface)) padding-box, linear-gradient(140deg, var(--m1), var(--m2) 52%, var(--m1)) border-box}
 /* amb el botó actiu es manté el color de l'activitat i el marc passa a ser una vora massissa */
 .pads .pad.m-bronze[aria-pressed="true"], .pads .pad.m-silver[aria-pressed="true"], .pads .pad.m-gold[aria-pressed="true"]{border-color:var(--m1)}
 /* com més llarg és l'hàbit, més gruixut el marc: 21, 42 i 63 dies */
@@ -1312,7 +1313,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "7.9";
+const APP_VERSION = "8.0";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -1620,6 +1621,8 @@ function splitHTML(t, live){
 const PAD2COL = ["cards", "soft"];
 /* estils retirats: qui en tingués un passa a Targetes */
 const PAD_GONE = ["mini", "glass", "solid", "tile", "frame", "shadow"];
+/* estils d'hàbit retirats: qui en tingués un passa a Targetes */
+const DC_GONE = ["tiles", "donut", "line"];
 function showAlt(){
   const on = altOn(), pads = $(".pads"), d = $("#padD"), e = $("#padE");
   $("#padO").hidden = !on;
@@ -1642,7 +1645,7 @@ function renderLive(full){
     $("#pillTxt").textContent = tx("En pausa");
     $("#big").textContent = clock(t.practice + (t.alt || 0) + t.distracted);
     $("#unit").textContent = tx("en total en aquesta sessió");
-    $("#split").hidden = settings.showSplit === false; $("#split").innerHTML = splitHTML(t, true);
+    $("#split").hidden = true;
     $("#tA").textContent = clock(t.asana); $("#tP").textContent = clock(t.pranayama);
     $("#tD").textContent = clock(t.distracted); $("#tE").textContent = clock(t.study); $("#tO").textContent = clock(t.alt || 0); showAlt(); updateFamCounters();
     if(settings.interval && PRACT(k)){ const n = Math.floor(t.practice/(settings.interval*60000)); if(n > (S.lastBell||0)){ S.lastBell = n; bell(.45); } }
@@ -1662,7 +1665,7 @@ function renderLive(full){
     pill.className = "pill"; pill.hidden = true;
     $("#big").textContent = Math.floor(pr/60000);
     $("#unit").textContent = tx("min de pràctica avui");
-    $("#split").hidden = settings.showSplit === false; $("#split").innerHTML = pr || td.distracted ? splitHTML(td, false) : `<span class="sp-no">${tx("Encara no has practicat avui.")}</span>`;
+    $("#split").hidden = true;
     const scale = Math.max(goal, pr + td.distracted);
     const st = streaks(sessions);
     const av = tx("avui"); $("#tA").innerHTML = `<small>${av}</small>${dur(td.asana)}`; $("#tP").innerHTML = `<small>${av}</small>${dur(td.pranayama)}`; $("#tD").innerHTML = `<small>${av}</small>${dur(td.distracted)}`; $("#tE").innerHTML = `<small>${av}</small>${dur(td.study)}`;
@@ -2063,7 +2066,7 @@ function renderCal(){
   const data = STATS_DATA, today = sod(new Date()), tk = dkey(today), goal = settings.goal*60000;
   if(!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 
-  const cst = settings.calStyle || "ring";
+  const cst = "heat";   /* el calendari es queda en mapa */
   const hDays = {};
   if(settings.rewards !== false && hOn("cal")) dailyList(true).forEach(d => { if(!d.hab) return; const mt = metalOf(d.hab);
     const o = d.keep > 0 ? 1 : 0;
@@ -2250,10 +2253,7 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       <div class="chips dmact">${[["", tx("Totes")]].concat(L.map(d => [d.id, dcName(d)])).map(([v, n]) => `<button type="button" data-da="${v}" aria-pressed="${demoAct === v}">${esc(n)}</button>`).join("")}</div>`; })()}
     <div class="celtry">${LV_NAMES[4].map((n, i) => `<button type="button" class="ctb" data-cl="${i}" aria-pressed="${!!demoHab && demoHab.lv === i}"><b>${n}</b><small>${esc(lvMean(n))}</small></button>`).join("")}
       <button type="button" class="ctb off" id="ctOff"${demoHab ? "" : " hidden"}><b>${tx("Treu la prova")}</b></button></div>
-    ${swRow("spOn",tx("Repartiment del temps"),tx("Les barres de color sota els minuts d'avui"), settings.showSplit !== false)}
-    ${segRow("spst",tx("Estil del repartiment"),tx("El temps de cada activitat, a dalt"),[["cols",tx("Columnes")],["chips",tx("Etiquetes")],["line",tx("Línia")],["dots",tx("Punts")]], settings.splitStyle || "cols")}
-    ${segRow("calst",tx("Estil del calendari"),tx("Com es veuen els dies"),[["ring",tx("Anells")],["heat",tx("Mapa")],["bar",tx("Barres")],["dot",tx("Números")]], settings.calStyle || "ring")}
-    ${segRow("dcst",tx("Estil dels reptes"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["tiles",tx("Quadrats")],["mini",tx("Compacte")],["donut",tx("Rodones")],["line",tx("Fines")]], settings.dcStyle || "cards")}
+    ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
     ${segRow("altm",tx("El botó d'«Altres»"),tx("Si el tipus que crees porta repte del dia, o si sense repte el botó no surt"),[["rep",tx("Amb repte")],["hide",tx("Només amb repte")]], altMode())}
     ${segRow("dpos",tx("El temps perdut"),tx("On va el botó quan també hi ha «Altres»"),[["row",tx("Al mig, ample")],["over",tx("Damunt, càpsula")],["sq",tx("Damunt, quadrat")]], settings.distPos || "row")}
     ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["tiles",tx("Quadrats")],["plain",tx("Mínim")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
@@ -2300,9 +2300,6 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       if(demoHab){ demoHab = {lv:demoHab.lv, stg:demoHab.stg, act:demoAct}; demoDraw(); } });
     { const o = $("#ctOff"); if(o) o.onclick = () => { demoHab = null; demoDraw(); o.hidden = true;
       document.querySelectorAll(".ctb[data-cl]").forEach(b => b.setAttribute("aria-pressed", "false")); toast(tx("Prova tancada")); }; }
-    { const e = $("#spOn"); if(e) e.onchange = ev => { settings.showSplit = ev.target.checked; cfgSave(); renderLive(true); }; }
-    document.querySelectorAll('input[name="spst"]').forEach(x => x.onchange = () => { settings.splitStyle = x.value; cfgSave(); renderLive(true); });
-    document.querySelectorAll('input[name="calst"]').forEach(x => x.onchange = () => { settings.calStyle = x.value; cfgSave(); renderCal(); });
     document.querySelectorAll('input[name="dcst"]').forEach(x => x.onchange = () => { settings.dcStyle = x.value; save(); dailyKey = ""; renderDaily(); });
     document.querySelectorAll('input[name="sumst"]').forEach(x => x.onchange = () => { settings.sumStyle = x.value; save(); renderStats(); });
     document.querySelectorAll('input[name="interval"]').forEach(x => x.onchange = () => { settings.interval = +x.value; save(); });
@@ -3295,7 +3292,8 @@ function applyNames(){
 /* el degradat dels marcs d'hàbit es queda sempre */
 function applyMetalFill(){ document.body.classList.remove("m-nofill"); if(settings.metalFill === false){ delete settings.metalFill; cfgSave(); } }
 function applyPadStyle(){
-  if(PAD_GONE.indexOf(settings.padStyle) >= 0){ settings.padStyle = "cards"; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
+  if(PAD_GONE.indexOf(settings.padStyle) >= 0){ settings.padStyle = "cards"; cfgSave(); }
+  if(DC_GONE.indexOf(settings.dcStyle) >= 0){ settings.dcStyle = "cards"; dailyKey = ""; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
 applyPadStyle(); applyMetalFill(); altCheck(); applyNames(); if(awayMode() === "app") initIdle(false);
 function applyRewards(){ $("#openAch").hidden = settings.rewards === false; dailyKey = "?"; renderDaily(); }
 $("#openAch").onclick = openAch;
