@@ -1309,7 +1309,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(KEY+k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(KEY+k); }catch(e){} }
 };
-const APP_VERSION = "8.1";
+const APP_VERSION = "8.2";
 let settings = Object.assign({rewards:true, padStyle:"cards", sumStyle:"strip", goalOn:true, goal:30, interval:0, autoAway:true, askCause:true, period:"week", lang:"", advOpen:false}, store.get("settings",{}));
 if(settings.period === "q") settings.period = "all";
 let sessions = store.get("sessions", []);
@@ -2256,7 +2256,7 @@ function openSettings(){ sheet(`<h3>${tx("Ajustos")}</h3><div>
       <button type="button" class="ctb off" id="ctOff"${demoHab ? "" : " hidden"}><b>${tx("Treu la prova")}</b></button></div>
     ${segRow("dcst",tx("Estil dels hàbits"),tx("Els marcadors amb les estrelles"),[["cards",tx("Targetes")],["list",tx("Llista")],["ring",tx("Anells")],["bars",tx("Barres")],["mini",tx("Compacte")]], settings.dcStyle || "cards")}
     ${segRow("altm",tx("El botó d'«Altres»"),tx("Si el tipus que crees porta repte del dia, o si sense repte el botó no surt"),[["rep",tx("Amb repte")],["hide",tx("Només amb repte")]], altMode())}
-    ${segRow("dpos",tx("El temps perdut"),tx("On va el botó quan també hi ha «Altres»"),[["row",tx("Al mig, ample")],["over",tx("Damunt, càpsula")],["sq",tx("Damunt, quadrat")]], settings.distPos || "row")}
+    ${segRow("dpos",tx("El temps perdut"),tx("On va el botó quan també hi ha «Altres»"),[["row",tx("Al mig, ample")],["over",tx("Damunt, al centre")]], settings.distPos || "row")}
     ${segRow("sumst",tx("Estil dels resums"),tx("Prova quin t'agrada més"),[["cards",tx("Targetes")],["strip",tx("Tira")],["rows",tx("Files")],["tiles",tx("Quadrats")],["plain",tx("Mínim")],["ring",tx("Anells")]], settings.sumStyle || "strip")}
     ${segRow("interval",tx("Campana de presència"),tx("Sona cada tants minuts de pràctica"),[[0,tx("No")],[5,"5"],[10,"10"],[15,"15"]], settings.interval)}
     ${optRows("awm",tx("Quan marxes del mòbil"),tx("En asana i pranayama, a partir d'un minut fora. Mai no compta si el temporitzador corre, i en tornar sempre pots desfer-ho."),
@@ -3294,7 +3294,9 @@ function applyNames(){
 function applyMetalFill(){ document.body.classList.remove("m-nofill"); if(settings.metalFill === false){ delete settings.metalFill; cfgSave(); } }
 function applyPadStyle(){
   if(PAD_GONE.indexOf(settings.padStyle) >= 0){ settings.padStyle = "cards"; cfgSave(); }
-  if(DC_GONE.indexOf(settings.dcStyle) >= 0){ settings.dcStyle = "cards"; dailyKey = ""; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
+  if(DC_GONE.indexOf(settings.dcStyle) >= 0){ settings.dcStyle = "cards"; dailyKey = ""; cfgSave(); }
+  /* el temps perdut quadrat del mig passa a la càpsula, més allargada i prima */
+  if(settings.distPos === "sq"){ settings.distPos = "over"; cfgSave(); } const p = document.querySelector(".pads"); ["cards","rows","soft","mini","glass","solid","line","ring","tile","split","frame","shadow"].forEach(k => p.classList.toggle("st-"+k, (settings.padStyle || "cards") === k)); }
 applyPadStyle(); applyMetalFill(); altCheck(); applyNames(); if(awayMode() === "app") initIdle(false);
 function applyRewards(){ $("#openAch").hidden = settings.rewards === false; dailyKey = "?"; renderDaily(); }
 $("#openAch").onclick = openAch;
